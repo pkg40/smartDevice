@@ -39,7 +39,7 @@ template <class T> bool smartDevice<T>::putSetPoint(T sp, bool verbose) {
     VERBOSE( { if (verbose) {Serial.print("putSetPoint - "); Serial.println(sp); }})
 
     _lastSetPoint=_setPoint;
-    if (sp >= _maxSP) {
+    if (sp <= _maxSP) {
         _setPoint=sp;
         retVal = true;
     }

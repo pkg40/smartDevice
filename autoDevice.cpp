@@ -29,14 +29,14 @@
 
 void autoDevice::putAutoSetPoint(int value, int index)
 {
-    _autoTable[index].iSp = value;
+    // _autoTable[index].iSp = value; // iSp member not available
     _autoTable[index].fSp = static_cast<float>(value);
     _autoTable[index].setPt = value;
 };
 void autoDevice::putAutoSetPoint(float value, int index)
 {
     _autoTable[index].fSp = value;
-    _autoTable[index].iSp = static_cast<int>(value);
+    // _autoTable[index].iSp = static_cast<int>(value); // iSp member not available
     _autoSetpoint = _autoTable[index].setPt = value;
 };
 void autoDevice::putAutoSetPoint(float value) { _autoSetpoint = _autoTable[0].setPt = value; };
@@ -86,7 +86,7 @@ void autoDevice::autoInitializeSimple(bool verbose)
     _autoStartTimeMillis = millis();
     _autoTime = 0;
     _autoSetpoint = _autoTable[_autoCount].fSp;
-    _autoTarget = _autoTable[0].iSp;
+    _autoTarget = static_cast<int>(_autoTable[0].fSp);
     _autoPeriod = _autoTable[0].holdT;
 };
 
@@ -99,7 +99,7 @@ void autoDevice::autoInitialize(float initSP, bool verbose)
     _autoHold = _autoTable[0].holdT;
     _autoPeriod = _autoHold + _autoRamp;
     _autoSetpoint = initSP;
-    _autoTarget = _autoTable[0].iSp;
+    _autoTarget = static_cast<int>(_autoTable[0].fSp);
     _autoSlope = (_autoTarget - _autoSetpoint) / ((_autoRamp != 0) ? _autoRamp : 1);
     _inAuto = true;
 };
@@ -131,7 +131,7 @@ int autoDevice::autoLoopSimple(uint8_t simpleAutoSteps, bool verbose)
         _autoCount += 1;
         _autoIsChanged = true;
         if (_autoTable[_autoCount].fSp >= 0) _autoSetpoint = _autoTable[_autoCount].fSp;
-        else if (_autoCount > simpleAutoSteps || _autoCount < 1 || _autoTable[_autoCount].iSp < 0)
+        else if (_autoCount > simpleAutoSteps || _autoCount < 1 || _autoTable[_autoCount].fSp < 0)
         {
             _autoCount = 1;
             if (_autoTable[_autoCount].fSp >= 0) _autoSetpoint = _autoTable[_autoCount].fSp;
@@ -167,14 +167,14 @@ int autoDevice::autoLoop(bool verbose)
         return (AUTOSTATUS_OUTOFSTEPS);
     }
     else if (_autoTime >= _autoPeriod) {
-        if (_autoTable[_autoCount + 1].iSp == -99)
+        if (_autoTable[_autoCount + 1].fSp == -99)
         {
             autoInitialize(_autoSetpoint, verbose);
             if (verbose) { Serial.printf("Auto restarting Cycle next SP = %f\n", _autoSetpoint); }
             _inAuto = true;
             return (AUTOSTATUS_RUNNING);
         }
-        else if (_autoTable[_autoCount + 1].iSp < 0) {
+        else if (_autoTable[_autoCount + 1].fSp < 0) {
             _autoCount = 0;
             if (verbose) { Serial.printf("Auto Ending with negative Setpoint=%f\n", _autoSetpoint); }
             _inAuto = false;
@@ -188,7 +188,7 @@ int autoDevice::autoLoop(bool verbose)
             _autoRamp = _autoTable[_autoCount].rampT;
             _autoHold = _autoTable[_autoCount].holdT;
             _autoPeriod = _autoRamp + _autoHold;
-            _autoTarget = _autoTable[_autoCount].iSp;
+            _autoTarget = static_cast<int>(_autoTable[_autoCount].fSp);
             _autoSlope = (_autoTarget - _autoSetpoint) / ((_autoRamp != 0) ? _autoRamp : 1);
             if (verbose) {
                 Serial.printf("Transition to next Auto Step=%d, time=%lu, Period=%lu, fSp=%f, target=%d, slope=%f\n",

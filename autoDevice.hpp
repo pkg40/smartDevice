@@ -40,7 +40,7 @@ typedef enum { AUTOSTATUS_RUNNING, AUTOSTATUS_OUTOFSTEPS,
 
 template <typename T>
 struct  entry_t {
-    int     iSp = {-5};
+//    int     iSp = {-5};
     float   fSp;
     T       setPt;
     int     rampT;
