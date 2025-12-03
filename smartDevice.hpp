@@ -24,7 +24,7 @@
 
 #include <Arduino.h>
 #include "autoDevice.hpp"
-#include <TRACE.h>
+#include <logger.hpp>
 
 constexpr int  DEFAULT_DEVICEMAX=220;
 constexpr int  DEFAULT_DEVICEMIN=0;
@@ -35,7 +35,7 @@ constexpr int  NUMSTOPS=10;
 typedef enum {mtHOLD, mtDOWN, mtUP} motionType_t;
 
 template <class T>
-class smartDevice : public autoDevice {
+class smartDevice : public autoDevice<T> {
 
  private:
 
@@ -65,7 +65,7 @@ class smartDevice : public autoDevice {
 
 public:
     smartDevice();
-    //~smartDevice();
+    ~smartDevice() = default;
 
 void initialize(T=DEFAULT_DEVICEMAX, T=DEFAULT_DEVICEMIN);
 
@@ -86,6 +86,8 @@ unsigned long getBaseTime();
     T     getLimit();
     T     getMinSP();
     T     getMaxSP();
+    void    putMaxSP(T);
+    void    putMinSP(T);
 
     void    putBaseTime(unsigned long);
     void    putisChanged(bool);

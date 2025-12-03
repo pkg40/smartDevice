@@ -25,44 +25,52 @@
 template <class T>  smartDevice<T>::smartDevice() {};
 
 template <class T>  void smartDevice<T>::initialize(T max, T min) {
-   _maxSP = max; 
-   _minSP = min; 
-VERBOSE (Serial.print("initializing smartDevice, max="); Serial.print(_maxSP); 
-         Serial.print(" min="); Serial.println(_minSP);)
+    _maxSP = max;
+    _minSP = min;
+    _deviceLimit = max;
+    _setPoint = _minSP;
+    _lastSetPoint = _minSP;
+LOG_INFO(LOG_CAT_SYSTEM, "initializing smartDevice, max=%d, min=%d", _maxSP, _minSP);
 };
 
-template <class T> T    smartDevice<T>::getSetPoint() { return (_setPoint); };
+template <class T> T    smartDevice<T>::getSetPoint() { 
+    LOG_INFO(LOG_CAT_SYSTEM, "getSetPoint: returning %d\n\n", (int)_setPoint); 
+    return (_setPoint); 
+};
 template <class T> T    smartDevice<T>::getLastSetPoint() { return (_lastSetPoint); };
-template <class T> bool smartDevice<T>::putSetPoint(T sp, bool verbose) {
-    bool retVal;
+template <class T> bool smartDevice<T>::putSetPoint(T requestedSetpoint, bool verbose) {
+    LOG_INFO(LOG_CAT_SYSTEM, "putSetPoint: requested=%d, verbose=%d, current=%d (min=%d, max=%d)\n",
+                  static_cast<int>(requestedSetpoint), static_cast<int>(verbose), static_cast<int>(_setPoint),
+                  static_cast<int>(_minSP), static_cast<int>(_maxSP));
+    _lastSetPoint = _setPoint;
 
-    VERBOSE( { if (verbose) {Serial.print("putSetPoint - "); Serial.println(sp); }})
+    T clampedValue = requestedSetpoint;
+    if (clampedValue > _maxSP) {
+        clampedValue = _maxSP;
+    }
+    if (clampedValue < _minSP) {
+        clampedValue = _minSP;
+    }
 
-    _lastSetPoint=_setPoint;
-    if (sp <= _maxSP) {
-        _setPoint=sp;
-        retVal = true;
+    _setPoint = clampedValue;
+//    LOG_INFO(LOG_CAT_SYSTEM, "putSetPoint: applied=%d\n", (int)_setPoint);
+
+    if (_setPoint != _lastSetPoint) {
+        _isChanged = true;
     }
-    else {
-        _setPoint=_maxSP;
-        retVal = false;
-    }
-    if (_setPoint != _lastSetPoint) { 
-        _isChanged=true; 
-    }
-    return (retVal);
+
+    return (clampedValue == requestedSetpoint);
 };
     
 
-template <class T> bool smartDevice<T>::putLastSetPoint(T sp) {
-    if (sp < _deviceLimit) {
-        _lastSetPoint=sp;
-        return(true);
+template <class T> bool smartDevice<T>::putLastSetPoint(T requestedSetpoint) {
+    if (requestedSetpoint <= _deviceLimit) {
+        _lastSetPoint = requestedSetpoint;
+        return true;
     }
-    else {
-        _lastSetPoint=0; 
-        return(false);
-    }
+
+    _lastSetPoint = static_cast<T>(0);
+    return false;
 };
 
 template <class T> T    smartDevice<T>::getOffset() { return (_deviceOffset); };
@@ -71,22 +79,38 @@ template <class T> T    smartDevice<T>::getStepsize() { return (_deviceStepsize)
 template <class T> T    smartDevice<T>::getLimit() { return (_deviceLimit); };
 template <class T> T    smartDevice<T>::getMinSP() { return (_minSP); };
 template <class T> T    smartDevice<T>::getMaxSP() { return (_maxSP); };
+template <class T> void smartDevice<T>::putMaxSP(T max) { _maxSP = max; };
+template <class T> void smartDevice<T>::putMinSP(T min) { _minSP = min; };
 template <class T> bool smartDevice<T>::getisChanged() { return (_isChanged); };
 template <class T> unsigned long smartDevice<T>::getBaseTime() { return (_baseTime); };
 
 template <class T> void smartDevice<T>::putOffset(T offset) { _deviceOffset = offset; };
 template <class T> void smartDevice<T>::putScaleFactor(float scale) { _deviceScale = scale; };
-template <class T> void smartDevice<T>::putStepsize(T step) { _deviceStepsize = step; };
-template <class T> void smartDevice<T>::putLimit(T limit) { _deviceLimit = limit; };
-template <class T> void smartDevice<T>::putisChanged(bool is) { _isChanged=is; };
+template <class T> void smartDevice<T>::putStepsize(T step) {
+    if (step == static_cast<T>(0)) {
+        _deviceStepsize = DEFAULT_DEVICESTEP;
+    } else if (step > 0) {
+        _deviceStepsize = step;
+    } else {
+        _deviceStepsize = -step;
+    }
+};
+template <class T> void smartDevice<T>::putLimit(T limit) {
+    _deviceLimit = limit;
+    _maxSP = limit;
+    if (_setPoint > _maxSP) {
+        _setPoint = _maxSP;
+    }
+};
+template <class T> void smartDevice<T>::putisChanged(bool changedFlag) { _isChanged = changedFlag; };
 template <class T> void smartDevice<T>::putBaseTime(unsigned long time) { _baseTime=time; };
 
-template <class T> void smartDevice<T>::putDeviceOn(bool is) { _deviceOn=is; };
+template <class T> void smartDevice<T>::putDeviceOn(bool enabled) { _deviceOn = enabled; };
 template <class T> bool smartDevice<T>::getDeviceOn() { return(_deviceOn); };
 
-template <class T> bool smartDevice<T>::putDeviceInMotion(bool is) { 
+template <class T> bool smartDevice<T>::putDeviceInMotion(bool inMotion) { 
     _deviceWasInMotion=_deviceInMotion; 
-    _deviceInMotion=is; 
+    _deviceInMotion=inMotion; 
     return (_deviceWasInMotion );
 };
 template <class T> bool smartDevice<T>::getDeviceInMotion() { return(_deviceInMotion); };

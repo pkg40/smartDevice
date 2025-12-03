@@ -5,132 +5,179 @@
  ************************************************************************************
  * Copyright (c)       2016-2020 Peter K  Green            - pkg40@yahoo.com
  ************************************************************************************
- * Permission is hereby granted, free of charge, to any person obtaining a copy of
- * this software and associated documentation files (the "Software"), to deal in
- * the Software without restriction, including without limitation the rights to use,
- * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
- * Software, and to permit persons to whom the Software is furnished to do so,
- * subject to the following conditions:
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
  *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
- * PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
- * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
- * CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE
- * OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
  * ********************************************************************************************/
 #pragma once
 
 #include <Arduino.h>
 #include <PKG_timers.hpp>
+#include <cstdint>
+#include <logger.hpp>
 
 //* autoDevice Class. Base class for building sequential controller
-#define NUM_AUTO_STEPS   20
+#define NUM_AUTO_STEPS 20
 #ifndef SECONDS
-    #define SECONDS 1000
+#define SECONDS 1000
 #endif
 
-typedef enum { AUTO_TYPE_SIMPLE, AUTO_TYPE_RECIPE, AUTO_TYPE_MAX}     autoType_t;
-typedef enum { AUTO_TIMER0, AUTO_TIMER1, AUTO_TIMER3, AUTO_TIMERMAX}  autoTimer_t;
-typedef enum { AUTOSTATUS_RUNNING, AUTOSTATUS_OUTOFSTEPS, 
-               AUTOSTATUS_LAST, AUTOSTATUS_ERROR, AUTOSTATUS_MAX}     autoStatus_t;
+typedef enum { AUTO_TYPE_SIMPLE, AUTO_TYPE_RECIPE, AUTO_TYPE_MAX } autoType_t;
+typedef enum {
+  AUTO_TIMER0,
+  AUTO_TIMER1,
+  AUTO_TIMER3,
+  AUTO_TIMERMAX
+} autoTimer_t;
+typedef enum {
+  AUTOSTATUS_RUNNING,
+  AUTOSTATUS_OUTOFSTEPS,
+  AUTOSTATUS_LAST,
+  AUTOSTATUS_ERROR,
+  AUTOSTATUS_MAX
+} autoStatus_t;
 
+constexpr float DEF_AUTOSLOPE = 1.0;   //* degrees/second
+constexpr uint32_t   DEF_AUTORAMP  = 1;     //* seconds
+constexpr uint32_t   DEF_AUTOHOLD  = 0;     //* seconds
+constexpr uint32_t   DEF_AUTOPERIOD = 60;    //* seconds
+constexpr uint8_t       DEF_AUTOTYPE   = 0;    //* type
+constexpr int DEF_AUTOREPEATS = 1;
+constexpr int MAX_AUTOREPEATS = 1000;
+
+template <typename T> struct entry_t {
+  //    int     iSp = {-5};
+//  float fSp;
+  T setPt;
+  int rampT;
+  //    float   slope;
+  int holdT;
+};
+
+// class myTimer _tickTimer(SECONDS);
 template <typename T>
-struct  entry_t {
-//    int     iSp = {-5};
-    float   fSp;
-    T       setPt;
-    int     rampT;
-//    float   slope;
-    int     holdT;
-}; 
-
-//class myTimer _tickTimer(SECONDS);
-
 class autoDevice {
 
-    uint16_t    _autoCount    {1};  
-    float       _autoSetpoint {0};
-    int         _autoTarget     {0};
-    bool        _autoIsChanged    {false};
-    bool        _inAuto{false};
-    float       _autoSlope    {0};                         //* degrees/second
-    int         _autoRamp		    {0};
-    int         _autoHold		    {0};
-    int         _autoType           {0};
+private:
+  // Helper method to safely clamp array indices with optional debug logging
+  int safeIndex(int index) const {
+    #ifdef DEBUG_BOUNDS
+    if (index < 0 || index >= NUM_AUTO_STEPS) {
+      LOG_DEBUG(LOG_CAT_MOTOR, "Index %d clamped to bounds [0, %d]", index, NUM_AUTO_STEPS-1);
+    }
+    #endif
+    if (index < 0) return 0;
+    if (index >= NUM_AUTO_STEPS) return NUM_AUTO_STEPS - 1;
+    return index;
+  }
 
-	unsigned long	_autoTime		    {0};
-	unsigned long	_autoTimeMillis		    {0};
-	unsigned long	_autoStartTime	    {0};
-	unsigned long	_autoStartTimeMillis = millis();
-    unsigned long   _autoPeriod         {0};
+  uint8_t   _autoCount{0};
+  T         _autoSetpoint{0};
+  int       _autoTarget{0};
+  bool      _autoIsChanged{false};
+  bool      _inAuto{false};
+  float     _autoSlope{DEF_AUTOSLOPE}; //* degrees/second
+  int       _autoRamp{DEF_AUTORAMP};
+  int       _autoHold{DEF_AUTOHOLD};
+  int       _autoType{DEF_AUTOTYPE};
+  int       _autoSteps{NUM_AUTO_STEPS};
+  int       _autoRepeats{DEF_AUTOREPEATS};
+  int       _repeatCount{0};
+  bool      _zeroStepWarningIssued{false};
 
-    unsigned long   _remoteTime[AUTO_TIMERMAX];
-    
-    entry_t<int>         _autoTable[NUM_AUTO_STEPS];
+  unsigned long     _autoTime{0};
+  unsigned long     _autoTimeMillis{0};
+  unsigned long     _autoStartTime{0};
+  unsigned long     _autoStartTimeMillis = millis();
+  unsigned long     _autoPeriod{DEF_AUTOPERIOD};
+
+  unsigned long _remoteTime[AUTO_TIMERMAX];
+
+  entry_t<int> _autoTable[NUM_AUTO_STEPS];
 
 public:
-    autoDevice() {;}
-    ~ autoDevice() {;}
+  autoDevice() { ; }
+  ~autoDevice() { ; }
 
-    int autoLoopSimple (uint8_t, bool = false);
-    int autoLoop (bool = false);
-    void autoInitializeSimple (bool = false);
-    void autoInitialize (float = 0, bool = false);
-    float calculateSlope(int, bool = false);
+  int autoLoopSimple(uint8_t, bool = false);
+  int autoLoop(bool = false);
+  void autoInitializeSimple(bool = false);
+  void autoInitialize(float = 0, bool = false);
+  float calculateSlope(int, bool = false);
 
-    void synchAutoTime(int);
+  void synchAutoTime(int);
 
-    void putAutoType(int);
-    int  getAutoType();
+  int getRepeatCount();
+  void putRepeatCount(int);
 
-    void putAutoCount(int);
-    int  getAutoCount();
+  void putAutoType(int);
+  int getAutoType();
 
-    void putAutoTime(unsigned long);
-    unsigned long  getAutoTime();
+  void putAutoCount(int);
+  int getAutoCount();
 
-    void putAutoTimeMillis(unsigned long);
-    unsigned long  getAutoTimeMillis();
+  void putAutoTime(unsigned long);
+  unsigned long getAutoTime();
 
-    void putAutoStartTime(unsigned long);
-    unsigned long  getAutoStartTime();
+  void putAutoTimeMillis(unsigned long);
+  unsigned long getAutoTimeMillis();
 
-    void putAutoStartTimeMillis(unsigned long);
-    unsigned long  getAutoStartTimeMillis();
+  void putAutoStartTime(unsigned long);
+  unsigned long getAutoStartTime();
 
-void putAutoPeriod(int period);
-int getAutoPeriod();
+  void putAutoStartTimeMillis(unsigned long);
+  unsigned long getAutoStartTimeMillis();
 
-    void putAutoSetPoint(float,int);                //* Update autoTable setpoint entry
-    void putAutoSetPoint(int,int);                  //* Update autoTable setpoint entry
-    void putAutoSetPoint(float);                    //* Update autoSetpoint variable;
+  void putAutoPeriod(int period);
+  int getAutoPeriod();
 
-    float  getAutoSetPointF(int);                   //* get autoTable floating point setPoint entry
-    float  getAutoSetPoint(int);                      //* get autoTable integer setPoint entry
-    float  getAutoSetPoint();                         //* get _autoSetpoint variable
+  void putAutoSteps(int steps);
+  int getAutoSteps();
 
-    void putAutoRamp(int,int);                      //* update autoTable ramp time entry
-    void putAutoRamp(int);                          //* update autoTable ramp time entry
-    int  getAutoRamp(int);                          //* get autoTable ramp time entry
-    int  getAutoRamp();                             //* get auto Ramp time
+  void putAutoRepeats(int repeats);
+  int getAutoRepeats();
 
-    void putAutoHold(int,int);                      //* update autoTable hold time entry
-    void  putAutoHold(int);                          //* get autoTable hold time entry
-    int  getAutoHold(int);                          //* get autoTable hold time entry
-    int  getAutoHold();                             //* get auto hold time
+  void putAutoSetPoint(T); //* Update autoTable setpoint entry
+  void putAutoSetPoint(T, int); //* Update autoTable setpoint entry at specific index
+  T getAutoSetPoint(int); //* get autoTable setPoint entry (alias for compatibility)
+  T getAutoSetPoint(); //* get current auto setpoint
 
-    int _lastSP, _SP;
+  void putAutoRamp(int, int); //* update autoTable ramp time entry
+  void putAutoRamp(int);      //* update autoTable ramp time entry
+  int getAutoRamp(int);       //* get autoTable ramp time entry
+  int getAutoRamp();          //* get auto Ramp time
 
-    void putAutoIsChanged(bool);
-    bool getAutoIsChanged();
-    bool inAuto();
+  void putAutoHold(int, int i); //* update autoTable[i] hold time entry
+  void putAutoHold(int);      //* get autoTable hold time entry
+  int getAutoHold(int i);       //* get autoTable[i] hold time entry
+  int getAutoHold();          //* get auto hold time
 
-    void   putAutoSlope(float);
-    float  getAutoSlope();
+  int _lastSP, _SP;
 
-    void    loadAutoRecipe();
+  void putAutoActive(bool flag = true)  { _inAuto = flag; };
+  bool getAutoActive()      { return (_inAuto); };
+
+  void putAutoIsChanged(bool);
+  bool getAutoIsChanged();
+  bool inAuto();
+  void stopAuto();
+
+  void putAutoSlope(float);
+  float getAutoSlope();
+
+  void loadAutoRecipe();
 };
