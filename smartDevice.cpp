@@ -27,29 +27,37 @@ template <class T>  smartDevice<T>::smartDevice() {};
 template <class T>  void smartDevice<T>::initialize(T max, T min) {
     _maxSP = max;
     _minSP = min;
+    _calibrationMax = max;
+    _calibrationMin = min;
     _deviceLimit = max;
-    _setPoint = _minSP;
-    _lastSetPoint = _minSP;
-LOG_INFO(LOG_CAT_SYSTEM, "initializing smartDevice, max=%d, min=%d", _maxSP, _minSP);
+    _setPoint = min;
+    _lastSetPoint = min;
+    LOG_INFO(LOG_CAT_SYSTEM,
+             "initializing smartDevice: user max=%f min=%f, cal max=%f min=%f",
+             static_cast<double>(_maxSP),
+             static_cast<double>(_minSP),
+             static_cast<double>(_calibrationMax),
+             static_cast<double>(_calibrationMin));
 };
 
 template <class T> T    smartDevice<T>::getSetPoint() { 
-    LOG_INFO(LOG_CAT_SYSTEM, "getSetPoint: returning %d\n\n", (int)_setPoint); 
     return (_setPoint); 
 };
 template <class T> T    smartDevice<T>::getLastSetPoint() { return (_lastSetPoint); };
 template <class T> bool smartDevice<T>::putSetPoint(T requestedSetpoint, bool verbose) {
-    LOG_INFO(LOG_CAT_SYSTEM, "putSetPoint: requested=%d, verbose=%d, current=%d (min=%d, max=%d)\n",
+    LOG_INFO(LOG_CAT_SYSTEM, "putSetPoint: requested=%d, verbose=%d, current=%d (calibration: min=%d, max=%d; setpoint: min=%d, max=%d)\n",
                   static_cast<int>(requestedSetpoint), static_cast<int>(verbose), static_cast<int>(_setPoint),
+                  static_cast<int>(_calibrationMin), static_cast<int>(_calibrationMax),
                   static_cast<int>(_minSP), static_cast<int>(_maxSP));
     _lastSetPoint = _setPoint;
 
     T clampedValue = requestedSetpoint;
-    if (clampedValue > _maxSP) {
-        clampedValue = _maxSP;
+    // Clamp to hardware calibration limits (NOT user setpoint limits)
+    if (clampedValue > _calibrationMax) {
+        clampedValue = _calibrationMax;
     }
-    if (clampedValue < _minSP) {
-        clampedValue = _minSP;
+    if (clampedValue < _calibrationMin) {
+        clampedValue = _calibrationMin;
     }
 
     _setPoint = clampedValue;
@@ -81,6 +89,13 @@ template <class T> T    smartDevice<T>::getMinSP() { return (_minSP); };
 template <class T> T    smartDevice<T>::getMaxSP() { return (_maxSP); };
 template <class T> void smartDevice<T>::putMaxSP(T max) { _maxSP = max; };
 template <class T> void smartDevice<T>::putMinSP(T min) { _minSP = min; };
+
+// Hardware calibration limits (used for clamping)
+template <class T> T    smartDevice<T>::getCalibrationMin() { return (_calibrationMin); };
+template <class T> T    smartDevice<T>::getCalibrationMax() { return (_calibrationMax); };
+template <class T> void smartDevice<T>::putCalibrationMin(T min) { _calibrationMin = min; };
+template <class T> void smartDevice<T>::putCalibrationMax(T max) { _calibrationMax = max; };
+
 template <class T> bool smartDevice<T>::getisChanged() { return (_isChanged); };
 template <class T> unsigned long smartDevice<T>::getBaseTime() { return (_baseTime); };
 
@@ -116,10 +131,19 @@ template <class T> bool smartDevice<T>::putDeviceInMotion(bool inMotion) {
 template <class T> bool smartDevice<T>::getDeviceInMotion() { return(_deviceInMotion); };
 template <class T> bool smartDevice<T>::getDeviceWasInMotion() { return(_deviceWasInMotion); };
 
-template <class T> T    smartDevice<T>::isActPoint() { return (_actPoint); }
+template <class T> motionType_t smartDevice<T>::getMotionType() { return _motion; }
+
+template <class T> void smartDevice<T>::putMotionType(motionType_t m) { _motion = m; }
+
+template <class T> T smartDevice<T>::getLastMaxSP() { return _maxSP; }
+
+template <class T> T    smartDevice<T>::getActPoint() { return _actPoint; }
+
+template <class T> T    smartDevice<T>::isActPoint() { return getActPoint(); }
 template <class T> T    smartDevice<T>::getLastActPoint() { return (_lastActPoint); }
 template <class T> T    smartDevice<T>::getEmpiricalPoint() { return (_empiricalPoint); }
 template <class T> T    smartDevice<T>::getLastEmpiricalPoint() { return (_lastEmpiricalPoint); }
+template <class T> bool smartDevice<T>::putUserMax(T value) { _maxSP= value; return(true); }; 
 template <class T> bool smartDevice<T>::putActPoint(T value) { 
     if (value != _actPoint) {
 //        _lastActPoint = _actPoint;

@@ -27,8 +27,9 @@
 //* autoDevice Class. Base class for building sequential controller
 
 movingAverage::movingAverage(uint8_t averages) {
-    _numAverages=averages;
-    _initialized=false;
+    _numAverages = averages ? averages : 1;
+    _bufIndex = 0;
+    _initialized = false;
 };
 
 bool movingAverage::compute(float input) {
@@ -45,7 +46,7 @@ bool movingAverage::compute(float input) {
         _output += fTmp;
         _output += -_aveBuffer[_bufIndex];
         _aveBuffer[_bufIndex]=fTmp;
-        _bufIndex = _bufIndex + 1 % _numAverages; 
+        _bufIndex = static_cast<uint8_t>((_bufIndex + 1) % _numAverages);
         return(true);
     }
 };
@@ -94,7 +95,7 @@ float smartTachometer::readSensor() {
         putSensorValue(_rpm);
         return(_rpm);
     }
-    else {return(false);}
+    return getSensorValue();
 };
 
 smartDownriggerReel::smartDownriggerReel(uint8_t pin1, uint8_t pin2, float min, float max, uint8_t id): sensorDevice(min, max, id){

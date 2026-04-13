@@ -1,9 +1,9 @@
 /* ************************************************************************************
  * autoDevice.hpp
  ************************************************************************************
- * Autonomous sequencer
+ * Autonomous sequencer for multi-step device control operations
  ************************************************************************************
- * Copyright (c)       2016-2020 Peter K  Green            - pkg40@yahoo.com
+ * Copyright (c)       2016-2025 Peter K Green            - pkg40@yahoo.com
  ************************************************************************************
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -50,6 +50,10 @@ typedef enum {
   AUTOSTATUS_ERROR,
   AUTOSTATUS_MAX
 } autoStatus_t;
+
+#ifndef  binSECONDS
+  constexpr uint32_t binSECONDS = 0x400;
+#endif
 
 constexpr float DEF_AUTOSLOPE = 1.0;   //* degrees/second
 constexpr uint32_t   DEF_AUTORAMP  = 1;     //* seconds
@@ -107,7 +111,7 @@ private:
 
   unsigned long _remoteTime[AUTO_TIMERMAX];
 
-  entry_t<int> _autoTable[NUM_AUTO_STEPS];
+  entry_t<T> _autoTable[NUM_AUTO_STEPS];
 
 public:
   autoDevice() { ; }

@@ -50,9 +50,9 @@ class movingAverage {
 private:
     bool _initialized {false};
     float _aveBuffer[MAX_AVERAGES];
-    float _output;
-    uint8_t _numAverages;
-    uint8_t _bufIndex;
+    float _output {0.0f};
+    uint8_t _numAverages {0};
+    uint8_t _bufIndex {0};
 
 public:
     movingAverage(uint8_t);
@@ -105,8 +105,8 @@ protected:
 
     long int _time, _lastTime;
 
-    inputButton* _tachInP;
-    movingAverage* _averageBufferP;
+    inputButton* _tachInP {nullptr};
+    movingAverage* _averageBufferP {nullptr};
 
 public:
     smartTachometer(uint8_t, uint8_t, float, float, uint8_t);

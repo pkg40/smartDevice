@@ -533,5 +533,5 @@ int autoDevice<T>::autoLoop(bool verbose)
     }
 };
 
-// Explicit template instantiation for int type
 template class autoDevice<int>;
+template class autoDevice<float>;
