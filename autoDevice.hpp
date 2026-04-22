@@ -136,6 +136,8 @@ public:
 
   void putAutoTime(unsigned long);
   unsigned long getAutoTime();
+  /** Same units as getAutoPeriod / getAutoTime, from millis (smooth between autoLoop ticks). */
+  unsigned long getAutoElapsedBins() const;
 
   void putAutoTimeMillis(unsigned long);
   unsigned long getAutoTimeMillis();

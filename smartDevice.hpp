@@ -101,6 +101,10 @@
 #include <Arduino.h>
 #include "autoDevice.hpp"
 #include <logger.hpp>
+#include <eepromAddressDefinitions.h>
+// Do not include commonConfigManager.hpp here — it pulls externalObjects → display →
+// baseDisplay.hpp → smartDevice.hpp while this file is still parsing (#pragma once skips
+// baseDisplay), which breaks Menu / smartServo / template smartDevice. Use .cpp for GETM/PUTM.
 
 /* =====================================================================================
  * TODO(smartDevice roadmap)
@@ -116,7 +120,9 @@
 constexpr int  DEFAULT_DEVICEMAX=220;     ///< Default upper limit for device value
 constexpr int  DEFAULT_DEVICEMIN=0;       ///< Default lower limit for device value
 constexpr int  DEFAULT_DEVICESTEP=1;      ///< Default step size for incremental changes
+constexpr int  DEVICESTEP_MAX=50;         ///< Default step size for incremental changes
 constexpr int  DEFAULT_DEVICEOFFSET=0;    ///< Default offset applied to display values
+constexpr int  DEFAULT_DEVICESCALE=1;     ///< Default scale factor for display values
 constexpr int  NUMSTOPS=10;               ///< Number of preset stop positions
 
 /**
@@ -183,6 +189,10 @@ class smartDevice : public autoDevice<T> {
     T       _spOffset {0};
     T       _spStepsize = {1};
 
+//    GENERATE_EEPROM_INDEX_MAP();
+    T       _state[static_cast<int>(setpoints::MAXINDEX)];
+    T       _calibration[static_cast<int>(calibration::MAXINDEX)];
+
     unsigned long _baseTime;
 
 public:
@@ -239,4 +249,7 @@ unsigned long getBaseTime();
     T       getLastEmpiricalPoint();
     bool    putActPoint(T);
     void    putLastActPoint(T);
+
+    // Legacy motor-controller hook: PWM / H-bridge / servo update each loop (see motorControllerApp).
+    void    moveMotor(bool enable);
 };

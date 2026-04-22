@@ -45,7 +45,7 @@ void autoDevice<T>::putAutoSetPoint(T value, int index)
 {
     int safe_index = safeIndex(index);
     _autoTable[safe_index].setPt = value;
-    if (index == 0) _autoSetpoint = value;
+    if (safe_index == _autoCount) _autoSetpoint = value;
 };
 
 template <typename T>
@@ -167,6 +167,14 @@ void autoDevice<T>::putAutoTime(unsigned long value) { _autoTime = value; };
 
 template <typename T>
 unsigned long autoDevice<T>::getAutoTime() { return (_autoTime); };
+
+template <typename T>
+unsigned long autoDevice<T>::getAutoElapsedBins() const {
+	if (!_inAuto) {
+		return 0;
+	}
+	return (millis() - _autoStartTimeMillis) / binSECONDS;
+}
 
 template <typename T>
 void autoDevice<T>::putAutoTimeMillis(unsigned long value) { _autoTimeMillis = value; };
@@ -422,7 +430,9 @@ int autoDevice<T>::autoLoopSimple(uint8_t simpleAutoSteps, bool verbose)
     }
     else
     {
-        _autoIsChanged = false;
+        // Don't clear _autoIsChanged here — let the caller consume it.
+        // Clearing unconditionally wiped the initial flag set by autoInitializeSimple()
+        // before the auto tick could read it.
     }
 
     return (AUTOSTATUS_RUNNING);
