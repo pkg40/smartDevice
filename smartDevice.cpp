@@ -77,7 +77,8 @@ template <class T> bool smartDevice<T>::putSetPoint(T requestedSetpoint, bool ve
     // Config persistence is the caller's responsibility (PUTM_s / SAVE_CONFIG).
     // Removed: PUTM_s("setpoints", "present", ...) — side-effect corrupted
     // config when loading non-present addresses (e.g. eeMAX into servo).
-    LOG_INFO(LOG_CAT_SYSTEM, "putSetPoint: applied=%d\n", (int)_state[static_cast<int>(setpoints::PRESENT)]);
+    LOG_INFO(LOG_CAT_SYSTEM, "putSetPoint: applied=%f\n",
+             static_cast<double>(_state[static_cast<int>(setpoints::PRESENT)]));
 
     if (_state[static_cast<int>(setpoints::PRESENT)] != _state[static_cast<int>(setpoints::LAST)]) {
         _isChanged = true;

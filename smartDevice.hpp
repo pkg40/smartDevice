@@ -109,6 +109,7 @@
 /* =====================================================================================
  * TODO(smartDevice roadmap)
  * - Audit LOG_* format strings for template T (int vs float); prefer double casts.
+ * - Added smartDevice logging casts for templated numeric values.
  * - Clarify putDeviceInMotion vs getDeviceWasInMotion (sticky vs last-sample semantics).
  * - autoDevice: float setpoints still flow through int _autoTarget in ramps; revisit if needed.
  * - Optional: split sensor stack (movingAverage, quadrature) into smaller libs.
